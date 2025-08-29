@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<title>Alpine.js + Tailwind Todo</title>
+		<script src="https://cdn.tailwindcss.com"></script>
+		<script
+			defer
+			src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"
+		></script>
+		<style>
+			[x-cloak] {
+				display: none;
+			}
+		</style>
+	</head>
+	<body class="min-h-screen bg-slate-100 text-slate-800">
+		<div class="mx-auto max-w-2xl px-4 py-10">
+			<header class="mb-8 text-center">
+				<h1 class="text-3xl font-bold tracking-tight text-slate-900">Todo</h1>
+				<p class="text-sm text-slate-500">Alpine.js + Tailwind CSS</p>
+			</header>
+
+			<div
+				x-data="todoApp()"
+				x-init="init()"
+				x-cloak
+				class="rounded-xl bg-white shadow-sm ring-1 ring-black/5"
+			>
+				<!-- Input -->
+				<div class="border-b border-slate-200 p-4 sm:p-6">
+					<form @submit.prevent="addTodo" class="flex gap-3">
+						<input
+							type="text"
+							x-model="newTitle"
+							placeholder="What needs to be done?"
+							class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-900 placeholder:text-slate-400 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+						/>
+						<button
+							type="submit"
+							class="inline-flex items-center rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
+						>
+							Add
+						</button>
+					</form>
+				</div>
+
+				<!-- Toolbar -->
+				<div
+					class="flex flex-col gap-3 border-b border-slate-200 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:p-4"
+				>
+					<div class="flex items-center gap-2">
+						<button
+							@click="filter='all'"
+							:class="filter==='all' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'"
+							class="rounded-md px-3 py-1.5 text-sm font-medium"
+						>
+							All
+						</button>
+						<button
+							@click="filter='active'"
+							:class="filter==='active' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'"
+							class="rounded-md px-3 py-1.5 text-sm font-medium"
+						>
+							Active
+						</button>
+						<button
+							@click="filter='completed'"
+							:class="filter==='completed' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'"
+							class="rounded-md px-3 py-1.5 text-sm font-medium"
+						>
+							Completed
+						</button>
+					</div>
+					<div class="flex items-center gap-2 text-sm">
+						<span
+							class="text-slate-500"
+							x-text="remaining() + ' item' + (remaining()===1?'':'s') + ' left'"
+						></span>
+						<div class="ml-2 h-4 w-px bg-slate-200"></div>
+						<button
+							@click="toggleAll"
+							class="rounded-md px-2 py-1 text-slate-600 hover:bg-slate-100"
+						>
+							Toggle all
+						</button>
+						<button
+							@click="clearCompleted"
+							x-show="anyCompleted()"
+							class="rounded-md px-2 py-1 text-rose-600 hover:bg-rose-50"
+						>
+							Clear completed
+						</button>
+					</div>
+				</div>
+
+				<!-- List -->
+				<ul class="divide-y divide-slate-200" role="list">
+					<template x-for="todo in filteredTodos()" :key="todo.id">
+						<li
+							class="group flex items-center gap-3 px-4 py-3 sm:px-6"
+							:class="todo.completed ? 'bg-slate-50' : ''"
+						>
+							<!-- checkbox -->
+							<label
+								class="relative flex h-5 w-5 cursor-pointer items-center justify-center"
+							>
+								<input
+									type="checkbox"
+									class="peer absolute h-5 w-5 cursor-pointer appearance-none rounded border border-slate-300 checked:bg-emerald-200 focus:outline-none focus:ring-2 focus:ring-emerald-100/30"
+									:checked="todo.completed"
+									@change="toggleTodo(todo.id)"
+								/>
+								<svg
+									class="pointer-events-none hidden h-3.5 w-3.5 text-white peer-checked:block"
+									viewBox="0 0 20 20"
+									fill="currentColor"
+									aria-hidden="true"
+								>
+									<path
+										fill-rule="evenodd"
+										d="M16.707 5.293a1 1 0 010 1.414l-7.25 7.25a1 1 0 01-1.414 0l-3-3a1 1 0 111.414-1.414l2.293 2.293 6.543-6.543a1 1 0 011.414 0z"
+										clip-rule="evenodd"
+									/>
+								</svg>
+							</label>
+
+							<!-- view mode -->
+							<div class="flex-1">
+								<div
+									x-show="editingId!==todo.id"
+									class="flex items-center justify-between gap-2"
+								>
+									<p
+										@dblclick="startEdit(todo)"
+										:class="todo.completed ? 'line-through text-slate-400' : 'text-slate-800'"
+										class="select-none text-sm sm:text-base"
+										x-text="todo.title"
+									></p>
+									<div
+										class="opacity-0 transition-opacity group-hover:opacity-100"
+									>
+										<button
+											@click="startEdit(todo)"
+											class="rounded-md px-2 py-1 text-xs text-slate-600 hover:bg-slate-100"
+										>
+											Edit
+										</button>
+										<button
+											@click="removeTodo(todo.id)"
+											class="rounded-md px-2 py-1 text-xs text-rose-600 hover:bg-rose-50"
+										>
+											Delete
+										</button>
+									</div>
+								</div>
+
+								<!-- edit mode -->
+								<div
+									x-show="editingId===todo.id"
+									x-transition.opacity
+									class="flex items-center gap-2"
+								>
+									<input
+										type="text"
+										class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-900 placeholder:text-slate-400 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+										x-model="editTitle"
+										x-effect="editingId===todo.id && $nextTick(()=>{$el.focus(); $el.select();})"
+										@keyup.enter.prevent="commitEdit(todo.id)"
+										@keyup.escape.prevent="cancelEdit()"
+									/>
+									<button
+										@click="commitEdit(todo.id)"
+										class="rounded-md bg-indigo-600 px-3 py-2 text-xs font-medium text-white hover:bg-indigo-500"
+									>
+										Save
+									</button>
+									<button
+										@click="cancelEdit()"
+										class="rounded-md px-3 py-2 text-xs text-slate-600 hover:bg-slate-100"
+									>
+										Cancel
+									</button>
+								</div>
+							</div>
+						</li>
+					</template>
+					<li
+						x-show="filteredTodos().length===0"
+						class="px-6 py-10 text-center text-sm text-slate-500"
+					>
+						No todos here — add one above!
+					</li>
+				</ul>
+			</div>
+		</div>
+
+		<script>
+			document.addEventListener('alpine:init', () => {
+				Alpine.data('todoApp', () => ({
+					todos: [],
+					newTitle: '',
+					filter: 'all',
+					editingId: null,
+					editTitle: '',
+					init() {
+						try {
+							const raw = localStorage.getItem('alpine_todos')
+							if (raw) this.todos = JSON.parse(raw) ?? []
+						} catch (e) {
+							this.todos = []
+						}
+					},
+					save() {
+						localStorage.setItem('alpine_todos', JSON.stringify(this.todos))
+					},
+					nextId() {
+						return (
+							Date.now().toString(36) + Math.random().toString(36).slice(2, 8)
+						)
+					},
+					addTodo() {
+						const title = this.newTitle.trim()
+						if (!title) return
+						this.todos.unshift({ id: this.nextId(), title, completed: false })
+						this.newTitle = ''
+						this.save()
+					},
+					toggleTodo(id) {
+						const t = this.todos.find(t => t.id === id)
+						if (!t) return
+						t.completed = !t.completed
+						this.save()
+					},
+					removeTodo(id) {
+						this.todos = this.todos.filter(t => t.id !== id)
+						this.save()
+					},
+					startEdit(todo) {
+						this.editingId = todo.id
+						this.editTitle = todo.title
+					},
+					cancelEdit() {
+						this.editingId = null
+						this.editTitle = ''
+					},
+					commitEdit(id) {
+						const title = this.editTitle.trim()
+						if (!title) {
+							this.removeTodo(id)
+							this.cancelEdit()
+							return
+						}
+						const t = this.todos.find(t => t.id === id)
+						if (t) t.title = title
+						this.save()
+						this.cancelEdit()
+					},
+					clearCompleted() {
+						this.todos = this.todos.filter(t => !t.completed)
+						this.save()
+					},
+					toggleAll() {
+						const allDone =
+							this.todos.length > 0 && this.todos.every(t => t.completed)
+						this.todos.forEach(t => (t.completed = !allDone))
+						this.save()
+					},
+					remaining() {
+						return this.todos.filter(t => !t.completed).length
+					},
+					anyCompleted() {
+						return this.todos.some(t => t.completed)
+					},
+					filteredTodos() {
+						if (this.filter === 'active')
+							return this.todos.filter(t => !t.completed)
+						if (this.filter === 'completed')
+							return this.todos.filter(t => t.completed)
+						return this.todos
+					},
+					get remainingText() {
+						const left = this.remaining()
+						return `${left} item${left === 1 ? '' : 's'} left`
+					},
+				}))
+			})
+		</script>
+	</body>
+</html>
